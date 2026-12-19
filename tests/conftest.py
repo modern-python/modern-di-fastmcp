@@ -1,3 +1,5 @@
+import sys
+import sysconfig
 import typing
 
 import fastmcp
@@ -25,3 +27,11 @@ def mcp(container: Container) -> fastmcp.FastMCP:
     server = fastmcp.FastMCP("test")
     setup_di(server, container)
     return server
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _check_gil_after_tests() -> typing.Iterator[None]:
+    yield
+    assert (
+        sys.version_info < (3, 13) or not sysconfig.get_config_var("Py_GIL_DISABLED") or not sys._is_gil_enabled()  # noqa: SLF001
+    ), "GIL was enabled during the test session"
